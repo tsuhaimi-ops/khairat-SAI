@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pendaftaran Tabung Khairat Kematian</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @media print {
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen font-sans text-gray-800">
+
+    <div class="container mx-auto p-4 max-w-4xl no-print">
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <h2 class="text-2xl font-bold text-center text-emerald-700 mb-6 uppercase">Borang Khairat Online</h2>
+            
+            <form id="khairatForm" onsubmit="generatePDF(event)">
+                <div class="mb-4">
+                    <label class="block font-semibold mb-2">Jenis Permohonan:</label>
+                    <div class="flex gap-4">
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="jenis_daftar" value="Pendaftaran Baru" checked class="form-radio text-emerald-600">
+                            <span class="ml-2">Pendaftaran Baru</span>
+                        </label>
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="jenis_daftar" value="Kemaskini Data" class="form-radio text-emerald-600">
+                            <span class="ml-2">Kemaskini Data</span>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="my-4 border-gray-200">
+
+                <h3 class="text-lg font-semibold text-emerald-600 mb-3">Maklumat Pemohon</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Nama Penuh (Huruf Besar)</label>
+                        <input type="text" id="nama" required class="w-full p-2 border rounded-md uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">No. Kad Pengenalan</label>
+                        <input type="text" id="ic" placeholder="YYMMDD-BP-XXXX" required class="w-full p-2 border rounded-md">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium mb-1">No. Telefon</label>
+                        <input type="text" id="tel" required class="w-full p-2 border rounded-md">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium mb-1">Alamat Rumah</label>
+                        <textarea id="alamat" rows="2" required class="w-full p-2 border rounded-md uppercase"></textarea>
+                    </div>
+                </div>
+
+                <hr class="my-4 border-gray-200">
+
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-lg font-semibold text-emerald-600">Maklumat Tanggungan</h3>
+                    <button type="button" onclick="tambahTanggungan()" class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">+ Tambah Tanggungan</button>
+                </div>
+                <div class="overflow-x-auto mb-4">
+                    <table class="w-full text-left border-collapse" id="tableTanggunganInput">
+                        <thead>
+                            <tr class="bg-gray-100 text-sm">
+                                <th class="p-2 border">Nama Tanggungan</th>
+                                <th class="p-2 border">No. KP</th>
+                                <th class="p-2 border">Hubungan</th>
+                                <th class="p-2 border text-center">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="p-1 border"><input type="text" class="t_nama w-full p-1 border rounded uppercase" required></td>
+                                <td class="p-1 border"><input type="text" class="t_ic w-full p-1 border rounded" required></td>
+                                <td class="p-1 border"><input type="text" class="t_hub w-full p-1 border rounded uppercase" required></td>
+                                <td class="p-1 border text-center"><button type="button" onclick="padamRow(this)" class="text-red-500 hover:text-red-700">Padam</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-center mt-6">
+                    <button type="submit" class="bg-emerald-600 text-white px-6 py-3 rounded-lg font-bold shadow hover:bg-emerald-700 w-full md:w-auto">
+                        Jana & Muat Turun PDF Borang
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="borang-pdf-template" class="hidden p-8 bg-white text-black text-sm mx-auto" style="width: 210mm; min-height: 297mm; font-family: 'Courier New', Courier, monospace;">
+        <div class="text-center border-b-2 border-black pb-4 mb-4">
+            <h1 class="text-xl font-bold uppercase">Surau Al-Ikhlas</h1>
+            <p class="text-xs">Seksyen 4 Tambahan, Bandar Baru Bangi, Selangor DE</p>
+            <p class="font-bold mt-1 text-sm">TABUNG KHAIRAT KEMATIAN</p>
+            <p class="text-xs mt-1 font-semibold">AKAUN BANK ISLAM: 12029010026427</p>
+        </div>
+
+        <div class="flex gap-8 mb-4 font-bold">
+            <div>
+                <span id="pdf_status_baru" class="border border-black px-2 py-0.5 mr-1">[ ]</span> Pendaftaran Baru
+            </div>
+            <div>
+                <span id="pdf_status_kemaskini" class="border border-black px-2 py-0.5 mr-1">[ ]</span> Kemaskini Data
+            </div>
+        </div>
+
+        <div class="space-y-2 mb-4">
+            <div class="flex"><span class="w-36 font-bold">Nama Penuh</span><span class="mr-2">:</span><span id="pdf_nama" class="border-b border-dotted border-black flex-1 uppercase"></span></div>
+            <div class="flex"><span class="w-36 font-bold">No. KP</span><span class="mr-2">:</span><span id="pdf_ic" class="border-b border-dotted border-black flex-1"></span></div>
+            <div class="flex"><span class="w-36 font-bold">No. Telefon</span><span class="mr-2">:</span><span id="pdf_tel" class="border-b border-dotted border-black flex-1"></span></div>
+            <div class="flex"><span class="w-36 font-bold">Alamat Rumah</span><span class="mr-2">:</span><span id="pdf_alamat" class="border-b border-dotted border-black flex-1 uppercase"></span></div>
+        </div>
+
+        <div class="mb-4">
+            <p class="font-bold mb-1">Tanggungan:</p>
+            <table class="w-full border-collapse border border-black text-xs">
+                <thead>
+                    <tr class="bg-gray-100">
+                        <th class="border border-black p-1 w-10 text-center">Bil</th>
+                        <th class="border border-black p-1 text-left">Nama</th>
+                        <th class="border border-black p-1 w-40 text-left">No. KP</th>
+                        <th class="border border-black p-1 w-32 text-left">Hubungan</th>
+                    </tr>
+                </thead>
+                <tbody id="pdf_tanggungan_rows">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="border border-black p-3 mb-6 bg-gray-50">
+            <p class="font-bold mb-1">Butiran Pembayaran:</p>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div>Yuran Pendaftaran : <strong>RM 10.00</strong></div>
+                <div>Yuran Tahunan : <strong>RM 30.00 / tahun</strong></div>
+                <div class="col-span-2 border-t border-black pt-1 mt-1 font-bold text-sm">
+                    Jumlah Keseluruhan Sumbangan : RM 40.00
+                </div>
+            </div>
+        </div>
+
+        <div class="text-xs mb-8">
+            <p>Saya dengan ini bersetuju menyertai Tabung Khairat Kematian Surau Al-Ikhlas, Bandar Baru Bangi dan mengikut peraturan-peraturan yang telah ditetapkan.</p>
+            <div class="flex justify-between mt-12">
+                <div class="text-center w-48">
+                    <p class="border-b border-black h-6"></p>
+                    <p class="mt-1">Tandatangan Pemohon</p>
+                </div>
+                <div class="text-center w-48">
+                    <p class="border-b border-black h-6" id="pdf_tarikh"></p>
+                    <p class="mt-1">Tarikh</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="border-2 border-dashed border-black p-4 mt-8">
+            <p class="font-bold text-center uppercase mb-3 text-xs">Urusan Tabung Khairat Kematian Surau Al-Ikhlas</p>
+            <div class="flex justify-between text-xs mt-8">
+                <div class="w-1/2 pr-4">
+                    <p>Disemak oleh:</p>
+                    <div class="h-12 border-b border-black"></div>
+                    <p class="mt-1 text-center">(Setiausaha/Bendahari/AJK)</p>
+                </div>
+                <div class="w-1/2 pl-4">
+                    <p>Disahkan oleh:</p>
+                    <div class="h-12 border-b border-black"></div>
+                    <p class="mt-1 text-center">(Pengerusi)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function tambahTanggungan() {
+            const tbody = document.querySelector("#tableTanggunganInput tbody");
+            const newRow = document.createElement("tr");
+            newRow.innerHTML = `
+                <td class="p-1 border"><input type="text" class="t_nama w-full p-1 border rounded uppercase" required></td>
+                <td class="p-1 border"><input type="text" class="t_ic w-full p-1 border rounded" required></td>
+                <td class="p-1 border"><input type="text" class="t_hub w-full p-1 border rounded uppercase" required></td>
+                <td class="p-1 border text-center"><button type="button" onclick="padamRow(this)" class="text-red-500 hover:text-red-700">Padam</button></td>
+            `;
+            tbody.appendChild(newRow);
+        }
+
+        function padamRow(btn) {
+            const row = btn.closest("tr");
+            const tbody = document.querySelector("#tableTanggunganInput tbody");
+            if(tbody.rows.length > 1) {
+                row.remove();
+            } else {
+                alert("Minimal perlu ada satu ruangan tanggungan.");
+            }
+        }
+
+        function generatePDF(event) {
+            event.preventDefault();
+
+            // Ambil data form
+            const jenisDaftar = document.querySelector('input[name="jenis_daftar"]:checked').value;
+            const nama = document.getElementById("nama").value;
+            const ic = document.getElementById("ic").value;
+            const tel = document.getElementById("tel").value;
+            const alamat = document.getElementById("alamat").value;
+
+            // Set data ke dalam Templat PDF
+            if (jenisDaftar === "Pendaftaran Baru") {
+                document.getElementById("pdf_status_baru").innerText = "[X]";
+                document.getElementById("pdf_status_kemaskini").innerText = "[ ]";
+            } else {
+                document.getElementById("pdf_status_baru").innerText = "[ ]";
+                document.getElementById("pdf_status_kemaskini").innerText = "[X]";
+            }
+
+            document.getElementById("pdf_nama").innerText = nama;
+            document.getElementById("pdf_ic").innerText = ic;
+            document.getElementById("pdf_tel").innerText = tel;
+            document.getElementById("pdf_alamat").innerText = alamat;
+
+            // Set tarikh hari ini
+            const hariIni = new Date();
+            document.getElementById("pdf_tarikh").innerText = `${String(hariIni.getDate()).padStart(2, '0')}/${String(hariIni.getMonth() + 1).padStart(2, '0')}/${hariIni.getFullYear()}`;
+
+            // Ambil data tanggungan
+            const inputRows = document.querySelectorAll("#tableTanggunganInput tbody tr");
+            const pdfTbody = document.getElementById("pdf_tanggungan_rows");
+            pdfTbody.innerHTML = ""; // Bersihkan data lama
+
+            inputRows.forEach((row, index) => {
+                const tNama = row.querySelector(".t_nama").value;
+                const tIc = row.querySelector(".t_ic").value;
+                const tHub = row.querySelector(".t_hub").value;
+
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td class="border border-black p-1 text-center">${index + 1}</td>
+                    <td class="border border-black p-1 uppercase">${tNama}</td>
+                    <td class="border border-black p-1">${tIc}</td>
+                    <td class="border border-black p-1 uppercase">${tHub}</td>
+                `;
+                pdfTbody.appendChild(tr);
+            });
+
+            // Jika tanggungan kurang daripada 3, tambah baris kosong untuk estetik borang asal
+            for (let i = inputRows.length; i < 3; i++) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td class="border border-black p-1 text-center">${i + 1}</td>
+                    <td class="border border-black p-1 h-6"></td>
+                    <td class="border border-black p-1"></td>
+                    <td class="border border-black p-1"></td>
+                `;
+                pdfTbody.appendChild(tr);
+            }
+
+            // Jalankan muat turun PDF menggunakan html2pdf.js
+            const element = document.getElementById('borang-pdf-template');
+            element.classList.remove('hidden'); // Tunjukkan sekejap untuk pemprosesan script
+
+            const opt = {
+                margin:       10,
+                filename:     `Borang_Khairat_${nama.replace(/\s+/g, '_')}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.classList.add('hidden'); // Sembunyikan semula setelah selesai muat turun
+            });
+        }
+    </script>
+</body>
+</html>
